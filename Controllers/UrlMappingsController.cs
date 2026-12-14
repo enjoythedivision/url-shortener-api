@@ -1,12 +1,9 @@
-using System.Data;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using UrlShortenerApi.Data;
 using UrlShortenerApi.DTOs;
 using UrlShortenerApi.Models;
 using Microsoft.Data.SqlClient;
-using Microsoft.Identity.Client.NativeInterop;
 
 namespace UrlShortenerApi.Controllers
 {
@@ -39,13 +36,11 @@ namespace UrlShortenerApi.Controllers
 
         private ShortenResponse CreateResponse(UrlMapping mapping)
         {
-            var response = new ShortenResponse
+            return new ShortenResponse
             {
                 OriginalUrl = mapping.OriginalUrl,
                 ShortUrl = Request.Scheme + "://" + Request.Host + "/" + mapping.Code
             };
-
-            return response;
         }
 
         [HttpPost]
@@ -60,11 +55,6 @@ namespace UrlShortenerApi.Controllers
             }
 
             string code = GenerateCode();
-
-            while (await _context.UrlMappings.AnyAsync(x => x.Code == code))
-            {
-                code = GenerateCode();
-            }
 
             mapping = new UrlMapping
             {
