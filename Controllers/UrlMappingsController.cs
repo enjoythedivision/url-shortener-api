@@ -34,35 +34,33 @@ namespace UrlShortenerApi.Controllers
             return code;
         }
 
-        private ShortenResponse CreateResponse(UrlMapping mapping)
+        private ShortenResponse CreateResponse(UrlMapping urlMapping)
         {
             return new ShortenResponse
             {
-                OriginalUrl = mapping.OriginalUrl,
-                ShortUrl = Request.Scheme + "://" + Request.Host + "/" + mapping.Code
+                OriginalUrl = urlMapping.OriginalUrl,
+                ShortUrl = Request.Scheme + "://" + Request.Host + "/" + urlMapping.Code
             };
         }
 
         [HttpPost]
-        public async Task<IActionResult> Shorten(ShortenRequest request)
+        public async Task<IActionResult> Shorten(ShortenRequest input)
         {
-            var mapping = await _context.UrlMappings
-                .FirstOrDefaultAsync(x => x.OriginalUrl == request.OriginalUrl);
+            var urlMapping = await _context.UrlMappings
+                .FirstOrDefaultAsync(x => x.OriginalUrl == input.OriginalUrl);
 
-            if (mapping is not null)
+            if (urlMapping is not null)
             {
-                return Ok(CreateResponse(mapping));
+                return Ok(CreateResponse(urlMapping));
             }
 
-            string code = GenerateCode();
-
-            mapping = new UrlMapping
+            urlMapping = new UrlMapping
             {
-                OriginalUrl = request.OriginalUrl,
-                Code = code
+                OriginalUrl = input.OriginalUrl,
+                Code = GenerateCode(),
             };
 
-            _context.UrlMappings.Add(mapping);
+            _context.UrlMappings.Add(urlMapping);
 
             const int maxAttempts = 3;
 
@@ -75,45 +73,39 @@ namespace UrlShortenerApi.Controllers
                 }
                 catch (DbUpdateException ex)
                 {
-                    if (ex.InnerException is SqlException sqlError)
+                    if (ex.InnerException is SqlException sqlError &&
+                        sqlError.Number == 2601 &&
+                        attempt < maxAttempts)
                     {
-                        if (sqlError.Number == 2601)
-                        {
-                            Console.WriteLine("Couldn't create shortcode.");
-
-                            if (attempt < maxAttempts)
-                            {
-                                mapping.Code = GenerateCode();
-                                continue;
-                            }
-                        }
+                        urlMapping.Code = GenerateCode();
+                        continue;
                     }
 
                     throw;
                 }
             }
 
-            var response = CreateResponse(mapping);
+            var response = CreateResponse(urlMapping);
 
             return CreatedAtAction(
-                nameof(Resolve),
-                new { code = mapping.Code },
+                nameof(RedirectToOriginal),
+                new { code = urlMapping.Code },
                 response);
         }
 
         [HttpGet("/{code}")]
-        public async Task<IActionResult> Resolve(string code)
+        public async Task<IActionResult> RedirectToOriginal(string code)
         {
-            var existingUrl = await _context.UrlMappings
+            var urlMapping = await _context.UrlMappings
                 .AsNoTracking()
                 .FirstOrDefaultAsync(x => x.Code == code);
 
-            if (existingUrl is null)
+            if (urlMapping is null)
             {
                 return NotFound();
             }
 
-            return Redirect(existingUrl.OriginalUrl);
+            return Redirect(urlMapping.OriginalUrl);
         }
     }
 }
