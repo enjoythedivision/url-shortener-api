@@ -12,6 +12,7 @@ namespace UrlShortenerApi.Controllers
     public class UrlMappingsController : ControllerBase
     {
         private readonly AppDbContext _context;
+        const int maxAttempts = 3;
 
         public UrlMappingsController(AppDbContext context)
         {
@@ -61,8 +62,6 @@ namespace UrlShortenerApi.Controllers
             };
 
             _context.UrlMappings.Add(urlMapping);
-
-            const int maxAttempts = 3;
 
             for (int attempt = 1; attempt <= maxAttempts; attempt++)
             {
