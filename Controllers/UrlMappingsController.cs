@@ -12,7 +12,6 @@ namespace UrlShortenerApi.Controllers
     public class UrlMappingsController : ControllerBase
     {
         private readonly AppDbContext _context;
-        const int maxAttempts = 3;
 
         public UrlMappingsController(AppDbContext context)
         {
@@ -45,20 +44,30 @@ namespace UrlShortenerApi.Controllers
         }
 
         [HttpPost]
-        public async Task<IActionResult> Shorten(ShortenRequest input)
+        public async Task<IActionResult> Shorten(ShortenRequest shortenRequest)
         {
+            const int maxAttempts = 3;
+            string newCode = "";
             var urlMapping = await _context.UrlMappings
-                .FirstOrDefaultAsync(x => x.OriginalUrl == input.OriginalUrl);
+                .FirstOrDefaultAsync(x => x.OriginalUrl == shortenRequest.OriginalUrl);
 
             if (urlMapping is not null)
             {
                 return Ok(CreateResponse(urlMapping));
             }
 
+            if (shortenRequest.CustomCode is not null)
+            {
+                newCode = shortenRequest.CustomCode;
+            } else
+            {
+                newCode = GenerateCode();
+            }
+
             urlMapping = new UrlMapping
             {
-                OriginalUrl = input.OriginalUrl,
-                Code = GenerateCode(),
+                OriginalUrl = shortenRequest.OriginalUrl,
+                Code = newCode,
             };
 
             _context.UrlMappings.Add(urlMapping);
@@ -76,6 +85,10 @@ namespace UrlShortenerApi.Controllers
                         sqlError.Number == 2601 &&
                         attempt < maxAttempts)
                     {
+                        if (shortenRequest.CustomCode is not null)
+                        {
+                            return Conflict(new { message = "Custom code already exists." });
+                        }
                         urlMapping.Code = GenerateCode();
                         continue;
                     }
