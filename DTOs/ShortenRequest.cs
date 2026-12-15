@@ -8,7 +8,9 @@ namespace UrlShortenerApi.DTOs
         [Url]
         [StringLength(2048)]
         public string OriginalUrl { get; set; } = string.Empty;
-        [StringLength(6)]
+        
+        [StringLength(6, MinimumLength = 1)]
+        [RegularExpression("^[a-zA-Z0-9]*$")]
         public string? CustomCode { get; set; }
     }
 }
