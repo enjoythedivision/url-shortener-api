@@ -48,7 +48,8 @@ namespace UrlShortenerApi.Controllers
         {
             const int maxAttempts = 3;
             var urlMapping = await _context.UrlMappings
-                .FirstOrDefaultAsync(x => x.OriginalUrl == shortenRequest.OriginalUrl);
+                .FirstOrDefaultAsync(x => x.OriginalUrl == shortenRequest.OriginalUrl &&
+                    (shortenRequest.CustomCode == null || x.Code == shortenRequest.CustomCode));
 
             if (urlMapping is not null)
             {
