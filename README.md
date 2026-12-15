@@ -10,10 +10,9 @@ To run locally:
 
 - Install .NET 10 SDK, SQL Server and `dotnet-ef` 10.x.
 - Set `ConnectionStrings:DefaultConnection` to your database. The default uses Windows LocalDB.
-- The migration for the latest model changes is still pending. From the project folder, run:
+- Apply the committed migrations to create or update the database. From the project folder, run:
 
 ```bash
-dotnet ef migrations add UpdateUrlMappings
 dotnet ef database update
 dotnet run --launch-profile https
 ```
