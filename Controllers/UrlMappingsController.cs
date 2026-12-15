@@ -39,7 +39,7 @@ namespace UrlShortenerApi.Controllers
             return new ShortenResponse
             {
                 OriginalUrl = urlMapping.OriginalUrl,
-                ShortUrl = Request.Scheme + "://" + Request.Host + "/" + urlMapping.Code
+                ShortUrl = $"{Request.Scheme}://{Request.Host}/{urlMapping.Code}"
             };
         }
 
@@ -47,7 +47,6 @@ namespace UrlShortenerApi.Controllers
         public async Task<IActionResult> Shorten(ShortenRequest shortenRequest)
         {
             const int maxAttempts = 3;
-            string newCode = "";
             var urlMapping = await _context.UrlMappings
                 .FirstOrDefaultAsync(x => x.OriginalUrl == shortenRequest.OriginalUrl);
 
@@ -56,18 +55,10 @@ namespace UrlShortenerApi.Controllers
                 return Ok(CreateResponse(urlMapping));
             }
 
-            if (shortenRequest.CustomCode is not null)
-            {
-                newCode = shortenRequest.CustomCode;
-            } else
-            {
-                newCode = GenerateCode();
-            }
-
             urlMapping = new UrlMapping
             {
                 OriginalUrl = shortenRequest.OriginalUrl,
-                Code = newCode,
+                Code = shortenRequest.CustomCode ?? GenerateCode(),
             };
 
             _context.UrlMappings.Add(urlMapping);
@@ -79,30 +70,22 @@ namespace UrlShortenerApi.Controllers
                     await _context.SaveChangesAsync();
                     break;
                 }
-                catch (DbUpdateException ex)
+                catch (DbUpdateException ex) when (
+                    ex.InnerException is SqlException { Number: 2601 } && attempt < maxAttempts)
                 {
-                    if (ex.InnerException is SqlException sqlError &&
-                        sqlError.Number == 2601 &&
-                        attempt < maxAttempts)
+                    if (shortenRequest.CustomCode is not null)
                     {
-                        if (shortenRequest.CustomCode is not null)
-                        {
-                            return Conflict(new { message = "Custom code already exists." });
-                        }
-                        urlMapping.Code = GenerateCode();
-                        continue;
+                        return Conflict(new { message = "Custom code already exists." });
                     }
 
-                    throw;
+                    urlMapping.Code = GenerateCode();
                 }
             }
-
-            var response = CreateResponse(urlMapping);
 
             return CreatedAtAction(
                 nameof(RedirectToOriginal),
                 new { code = urlMapping.Code },
-                response);
+                CreateResponse(urlMapping));
         }
 
         [HttpGet("/{code}")]
@@ -112,12 +95,7 @@ namespace UrlShortenerApi.Controllers
                 .AsNoTracking()
                 .FirstOrDefaultAsync(x => x.Code == code);
 
-            if (urlMapping is null)
-            {
-                return NotFound();
-            }
-
-            return Redirect(urlMapping.OriginalUrl);
+            return urlMapping is null ? NotFound() : Redirect(urlMapping.OriginalUrl);
         }
     }
 }
