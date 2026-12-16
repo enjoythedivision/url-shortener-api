@@ -40,9 +40,8 @@ namespace UrlShortenerApi.Services
         public async Task<(UrlMapping? mapping, bool isCreated)> ShortenAsync(ShortenRequest request)
         {
             const int maxAttempts = 3;
-            var urlMapping = await _context.UrlMappings
-                .FirstOrDefaultAsync(x => x.OriginalUrl == request.OriginalUrl &&
-                    (request.CustomCode == null || x.Code == request.CustomCode));
+            var urlMapping = await _context.UrlMappings.FirstOrDefaultAsync(x => x.OriginalUrl == request.OriginalUrl &&
+                            (request.CustomCode == null || x.Code == request.CustomCode) && x.ExpiresAt == request.ExpiresAt);
 
             if (urlMapping is not null)
             {
@@ -53,6 +52,7 @@ namespace UrlShortenerApi.Services
             {
                 OriginalUrl = request.OriginalUrl,
                 Code = request.CustomCode ?? GenerateCode(),
+                ExpiresAt = request.ExpiresAt,
             };
 
             _context.UrlMappings.Add(urlMapping);

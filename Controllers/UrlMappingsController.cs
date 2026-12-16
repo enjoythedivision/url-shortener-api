@@ -28,6 +28,11 @@ namespace UrlShortenerApi.Controllers
         [HttpPost]
         public async Task<IActionResult> Shorten(ShortenRequest shortenRequest)
         {
+            if (shortenRequest.ExpiresAt is not null && shortenRequest.ExpiresAt <= DateTime.UtcNow)
+            {
+                    return BadRequest("Invalid expiration date.");
+            }
+            
             var (mapping, isCreated) = await _service.ShortenAsync(shortenRequest);
             if (mapping is null) return Conflict();
             var response = CreateResponse(mapping);

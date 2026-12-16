@@ -12,5 +12,6 @@ namespace UrlShortenerApi.DTOs
         [StringLength(6, MinimumLength = 1)]
         [RegularExpression("^[a-z0-9]*$")]
         public string? CustomCode { get; set; }
+        public DateTime? ExpiresAt { get; set; }
     }
 }

@@ -11,5 +11,7 @@ namespace UrlShortenerApi.Models
         public string OriginalUrl { get; set; } = string.Empty;
         [StringLength(6)]
         public string Code { get; set; } = string.Empty;
+        public DateTime CreatedAt { get; set;} = DateTime.UtcNow;
+        public DateTime? ExpiresAt { get; set; } 
     }
 }
