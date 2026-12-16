@@ -28,13 +28,20 @@ namespace UrlShortenerApi.Controllers
         [HttpPost]
         public async Task<IActionResult> Shorten(ShortenRequest shortenRequest)
         {
-
+            var (mapping, isCreated) = await _service.ShortenAsync(shortenRequest);
+            if (mapping is null) return Conflict();
+            var response = CreateResponse(mapping);
+            return isCreated
+                ? CreatedAtAction(nameof(GetByCode), new { code = mapping.Code }, response)
+                : Ok(response);
         }
 
         [HttpGet("/{code}")]
         public async Task<IActionResult> GetByCode(string code)
         {
-
+            var urlMapping = await _service.GetByCodeAsync(code);
+            if (urlMapping is null) return NotFound();
+            return Redirect(urlMapping.OriginalUrl);
         }
     }
 }
