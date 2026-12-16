@@ -30,7 +30,7 @@ namespace UrlShortenerApi.Controllers
         [HttpPost]
         public async Task<IActionResult> Shorten(ShortenRequest shortenRequest)
         {
-            if (shortenRequest.ExpiresAt is not null && shortenRequest.ExpiresAt <= DateTime.UtcNow)
+            if (shortenRequest.ExpiresAt <= DateTime.UtcNow)
             {
                 return BadRequest("Invalid expiration date.");
             }
@@ -46,7 +46,7 @@ namespace UrlShortenerApi.Controllers
         {
             var urlMapping = await _service.GetByCodeAsync(code);
             if (urlMapping is null) return NotFound();
-            if (urlMapping.ExpiresAt is not null && urlMapping.ExpiresAt <= DateTime.UtcNow)
+            if (urlMapping.ExpiresAt <= DateTime.UtcNow)
             {
                 return StatusCode(StatusCodes.Status410Gone);
             }

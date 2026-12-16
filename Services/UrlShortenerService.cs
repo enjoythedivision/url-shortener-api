@@ -16,12 +16,13 @@ namespace UrlShortenerApi.Services
 
         private static string GenerateCode()
         {
+            const int codeLength = 6;
             const string characters =
                 "abcdefghijklmnopqrstuvwxyz1234567890";
 
             string code = "";
 
-            for (int i = 0; i < 6; i++)
+            for (int i = 0; i < codeLength; i++)
             {
                 int index = Random.Shared.Next(characters.Length);
                 code += characters[index];
@@ -30,11 +31,9 @@ namespace UrlShortenerApi.Services
             return code;
         }
 
-
         public async Task<UrlMapping?> GetByCodeAsync(string code)
         {
-            var urlMapping = await _context.UrlMappings.AsNoTracking().FirstOrDefaultAsync(x => x.Code == code);
-            return urlMapping;
+            return await _context.UrlMappings.AsNoTracking().FirstOrDefaultAsync(x => x.Code == code);
         }
 
         public async Task<UrlMapping?> ShortenAsync(ShortenRequest request)
@@ -56,15 +55,17 @@ namespace UrlShortenerApi.Services
                     await _context.SaveChangesAsync();
                     return urlMapping;
                 }
-                catch (DbUpdateException ex) when (
-                    ex.InnerException is SqlException { Number: 2601 })
+                catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 2601 })
                 {
                     if (request.CustomCode is not null)
                     {
                         return null;
                     }
 
-                    urlMapping.Code = GenerateCode();
+                    if (attempt < maxAttempts)
+                    {
+                        urlMapping.Code = GenerateCode();
+                    }
                 }
             }
 
