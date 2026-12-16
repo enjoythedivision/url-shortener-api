@@ -44,6 +44,10 @@ namespace UrlShortenerApi.Controllers
         {
             var urlMapping = await _service.GetByCodeAsync(code);
             if (urlMapping is null) return NotFound();
+            if (urlMapping.ExpiresAt is not null && urlMapping.ExpiresAt <= DateTime.UtcNow)
+            {
+                return StatusCode(StatusCodes.Status410Gone);
+            }
             return Redirect(urlMapping.OriginalUrl);
         }
     }
