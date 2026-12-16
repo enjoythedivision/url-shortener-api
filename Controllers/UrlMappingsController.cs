@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using UrlShortenerApi.DTOs;
 using UrlShortenerApi.Models;
 using UrlShortenerApi.Services;
@@ -25,6 +26,7 @@ namespace UrlShortenerApi.Controllers
             };
         }
 
+        [EnableRateLimiting("fixed")]
         [HttpPost]
         public async Task<IActionResult> Shorten(ShortenRequest shortenRequest)
         {
