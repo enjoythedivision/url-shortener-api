@@ -17,7 +17,7 @@ namespace UrlShortenerApi.Services
         private static string GenerateCode()
         {
             const string characters =
-                "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890";
+                "abcdefghijklmnopqrstuvwxyz1234567890";
 
             string code = "";
 
