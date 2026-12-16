@@ -37,18 +37,10 @@ namespace UrlShortenerApi.Services
             return urlMapping;
         }
 
-        public async Task<(UrlMapping? mapping, bool isCreated)> ShortenAsync(ShortenRequest request)
+        public async Task<UrlMapping?> ShortenAsync(ShortenRequest request)
         {
             const int maxAttempts = 3;
-            var urlMapping = await _context.UrlMappings.FirstOrDefaultAsync(x => x.OriginalUrl == request.OriginalUrl &&
-                            (request.CustomCode == null || x.Code == request.CustomCode) && x.ExpiresAt == request.ExpiresAt);
-
-            if (urlMapping is not null)
-            {
-                return (urlMapping, false);
-            }
-
-            urlMapping = new UrlMapping
+            var urlMapping = new UrlMapping
             {
                 OriginalUrl = request.OriginalUrl,
                 Code = request.CustomCode ?? GenerateCode(),
@@ -62,14 +54,14 @@ namespace UrlShortenerApi.Services
                 try
                 {
                     await _context.SaveChangesAsync();
-                    return (urlMapping, true);
+                    return urlMapping;
                 }
                 catch (DbUpdateException ex) when (
                     ex.InnerException is SqlException { Number: 2601 })
                 {
                     if (request.CustomCode is not null)
                     {
-                        return (null, false);
+                        return null;
                     }
 
                     urlMapping.Code = GenerateCode();

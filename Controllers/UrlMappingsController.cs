@@ -30,15 +30,13 @@ namespace UrlShortenerApi.Controllers
         {
             if (shortenRequest.ExpiresAt is not null && shortenRequest.ExpiresAt <= DateTime.UtcNow)
             {
-                    return BadRequest("Invalid expiration date.");
+                return BadRequest("Invalid expiration date.");
             }
-            
-            var (mapping, isCreated) = await _service.ShortenAsync(shortenRequest);
+
+            var mapping = await _service.ShortenAsync(shortenRequest);
             if (mapping is null) return Conflict();
-            var response = CreateResponse(mapping);
-            return isCreated
-                ? CreatedAtAction(nameof(GetByCode), new { code = mapping.Code }, response)
-                : Ok(response);
+
+            return CreatedAtAction(nameof(GetByCode), new { code = mapping.Code }, CreateResponse(mapping));
         }
 
         [HttpGet("/{code}")]

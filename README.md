@@ -2,7 +2,7 @@
 
 A small learning project built with C#, ASP.NET Core, Entity Framework Core and SQL Server. It turns URLs into short links using six-character codes.
 
-- `POST /shorten` accepts an `originalUrl` and returns the original and shortened URLs. Returns `201` for a new mapping or `200` for an existing one.
+- `POST /shorten` creates a new link even for a previously shortened `originalUrl`. It returns `201` with both URLs or `409` if the requested `customCode` is already taken.
 - `GET /{code}` redirects to the original URL, or returns `404` if the code is unknown.
 - URLs are required and limited to 2048 characters. Code collisions during saving are retried up to three times.
 
