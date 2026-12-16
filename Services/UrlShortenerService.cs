@@ -76,7 +76,7 @@ namespace UrlShortenerApi.Services
                 }
             }
 
-            return (null, false);
+            throw new InvalidOperationException($"Couldn't generate a new code after {maxAttempts} attempts.");
         }
     }
 }
