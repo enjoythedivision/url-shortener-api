@@ -84,13 +84,13 @@ namespace UrlShortenerApi.Controllers
             }
 
             return CreatedAtAction(
-                nameof(RedirectToOriginal),
+                nameof(GetByCode),
                 new { code = urlMapping.Code },
                 CreateResponse(urlMapping));
         }
 
         [HttpGet("/{code}")]
-        public async Task<IActionResult> RedirectToOriginal(string code)
+        public async Task<IActionResult> GetByCode(string code)
         {
             var urlMapping = await _context.UrlMappings
                 .AsNoTracking()
