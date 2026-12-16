@@ -1,9 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using UrlShortenerApi.Data;
 using UrlShortenerApi.DTOs;
 using UrlShortenerApi.Models;
-using Microsoft.Data.SqlClient;
+using UrlShortenerApi.Services;
 
 namespace UrlShortenerApi.Controllers
 {
@@ -11,27 +9,11 @@ namespace UrlShortenerApi.Controllers
     [ApiController]
     public class UrlMappingsController : ControllerBase
     {
-        private readonly AppDbContext _context;
+        private readonly IUrlShortenerService _service;
 
-        public UrlMappingsController(AppDbContext context)
+        public UrlMappingsController(IUrlShortenerService service)
         {
-            _context = context;
-        }
-
-        private static string GenerateCode()
-        {
-            const string characters =
-                "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890";
-
-            string code = "";
-
-            for (int i = 0; i < 6; i++)
-            {
-                int index = Random.Shared.Next(characters.Length);
-                code += characters[index];
-            }
-
-            return code;
+            _service = service;
         }
 
         private ShortenResponse CreateResponse(UrlMapping urlMapping)
@@ -46,57 +28,13 @@ namespace UrlShortenerApi.Controllers
         [HttpPost]
         public async Task<IActionResult> Shorten(ShortenRequest shortenRequest)
         {
-            const int maxAttempts = 3;
-            var urlMapping = await _context.UrlMappings
-                .FirstOrDefaultAsync(x => x.OriginalUrl == shortenRequest.OriginalUrl &&
-                    (shortenRequest.CustomCode == null || x.Code == shortenRequest.CustomCode));
 
-            if (urlMapping is not null)
-            {
-                return Ok(CreateResponse(urlMapping));
-            }
-
-            urlMapping = new UrlMapping
-            {
-                OriginalUrl = shortenRequest.OriginalUrl,
-                Code = shortenRequest.CustomCode ?? GenerateCode(),
-            };
-
-            _context.UrlMappings.Add(urlMapping);
-
-            for (int attempt = 1; attempt <= maxAttempts; attempt++)
-            {
-                try
-                {
-                    await _context.SaveChangesAsync();
-                    break;
-                }
-                catch (DbUpdateException ex) when (
-                    ex.InnerException is SqlException { Number: 2601 } && attempt < maxAttempts)
-                {
-                    if (shortenRequest.CustomCode is not null)
-                    {
-                        return Conflict(new { message = "Custom code already exists." });
-                    }
-
-                    urlMapping.Code = GenerateCode();
-                }
-            }
-
-            return CreatedAtAction(
-                nameof(GetByCode),
-                new { code = urlMapping.Code },
-                CreateResponse(urlMapping));
         }
 
         [HttpGet("/{code}")]
         public async Task<IActionResult> GetByCode(string code)
         {
-            var urlMapping = await _context.UrlMappings
-                .AsNoTracking()
-                .FirstOrDefaultAsync(x => x.Code == code);
 
-            return urlMapping is null ? NotFound() : Redirect(urlMapping.OriginalUrl);
         }
     }
 }
